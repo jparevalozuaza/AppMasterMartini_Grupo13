@@ -24,7 +24,6 @@ class RecetaExternaRemoteRepository(
         if (limpio.isEmpty()) return obtenerRecetas()
         return api.buscarRecetas(limpio).recipes.orEmpty().map { it.aRecetaExterna() }
     }
-
     override suspend fun crearReceta(receta: RecetaExterna): RecetaExterna =
         // La respuesta trae el id nuevo; los demás datos se completan con los enviados
         api.crearReceta(receta.aDto()).aRecetaExterna(respaldo = receta)

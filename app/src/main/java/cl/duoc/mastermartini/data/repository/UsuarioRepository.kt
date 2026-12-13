@@ -65,4 +65,17 @@ class UsuarioRepository(
             return bytes.joinToString("") { "%02x".format(it) }
         }
     }
+
+    suspend fun actualizarClave(email: String, nuevaClave: String): Boolean {
+        val usuario = buscarPorEmail(email) ?: return false
+
+        actualizar(
+            usuario.copy(
+                claveHash = hashClave(nuevaClave)
+            )
+        )
+
+        return true
+    }
+
 }
