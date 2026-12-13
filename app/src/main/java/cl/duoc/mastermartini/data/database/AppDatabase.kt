@@ -26,7 +26,7 @@ import cl.duoc.mastermartini.data.entity.ProgresoEntity
         UsuarioEntity::class,
         ProgresoEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -113,6 +113,25 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /*
+         * Base de datos versión 5: roles de usuario.
+         * Se agrega la columna "rol" a la tabla usuarios sin perder los datos guardados:
+         *   - Las cuentas que ya existían quedan como EMPRENDEDOR (valor por defecto).
+         *   - La cuenta demo pasa a ser ADMINISTRADOR.
+         * Los códigos se escriben literales a propósito: una migración describe un
+         * momento fijo de la base de datos y no debe cambiar si el código cambia después.
+         */
+        private val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE usuarios ADD COLUMN rol TEXT NOT NULL DEFAULT 'EMPRENDEDOR'"
+                )
+                db.execSQL(
+                    "UPDATE usuarios SET rol = 'ADMINISTRADOR' WHERE email = 'demo@martini.cl'"
+                )
+            }
+        }
+
         @Volatile
         private var INSTANCE: AppDatabase? = null
 
@@ -127,7 +146,8 @@ abstract class AppDatabase : RoomDatabase() {
                     .addMigrations(
                         MIGRATION_1_3,
                         MIGRATION_2_3,
-                        MIGRATION_3_4
+                        MIGRATION_3_4,
+                        MIGRATION_4_5
                     )
 
 
