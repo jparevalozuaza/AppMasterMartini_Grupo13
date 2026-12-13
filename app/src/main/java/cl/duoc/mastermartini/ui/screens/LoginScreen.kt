@@ -54,6 +54,12 @@ import cl.duoc.mastermartini.ui.components.SecondaryButton
 import cl.duoc.mastermartini.viewmodel.AuthViewModel
 import cl.duoc.mastermartini.viewmodel.MainViewModel
 import kotlinx.coroutines.launch
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Button
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 
 // ─────────────────────────────────────────────────────────────
 // PANTALLA 1: BIENVENIDA / LOGIN (Integrante 1) — guía sección 6.1
@@ -67,6 +73,9 @@ fun LoginScreen(
     val estado by authViewModel.login.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    var mostrarRecuperacion by remember { mutableStateOf(false) }
+    var emailRecuperacion by remember { mutableStateOf("") }
+    var nuevaClave by remember { mutableStateOf("") }
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) }
@@ -143,16 +152,84 @@ fun LoginScreen(
                 imeAction = ImeAction.Done
             )
 
-            // Recuperar contraseña: solo informativo en el MVP
+            //Recuperacion de contraseña
             TextButton(
                 onClick = {
-                    scope.launch {
-                        snackbarHostState.showSnackbar("Demo: para recuperar tu contraseña contacta a Master Martini.")
-                    }
+                    mostrarRecuperacion = true
                 },
                 modifier = Modifier.align(Alignment.End)
             ) {
-                Text("¿Olvidaste tu contraseña?", fontWeight = FontWeight.Bold)
+                Text(
+                    "¿Olvidaste tu contraseña?",
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            if (mostrarRecuperacion) {
+                AlertDialog(
+                    onDismissRequest = {
+                        mostrarRecuperacion = false
+                    },
+                    title = {
+                        Text("Recuperar contraseña")
+                    },
+                    text = {
+                        Column {
+                            OutlinedTextField(
+                                value = emailRecuperacion,
+                                onValueChange = {
+                                    emailRecuperacion = it
+                                },
+                                label = {
+                                    Text("Correo")
+                                }
+                            )
+                            Spacer(
+                                modifier = Modifier.height(12.dp)
+                            )
+                            OutlinedTextField(
+                                value = nuevaClave,
+                                onValueChange = {
+                                    nuevaClave = it
+                                },
+                                label = {
+                                    Text("Nueva contraseña")
+                                }
+                            )
+                        }
+                    },
+                    confirmButton = {
+                        Button(
+                            onClick = {
+                                authViewModel.recuperarContrasena(
+                                    emailRecuperacion,
+                                    nuevaClave
+                                ) { mensaje ->
+                                    scope.launch {
+                                        snackbarHostState.showSnackbar(
+                                            mensaje
+                                        )
+                                    }
+                                    if (
+                                        mensaje == "Contraseña actualizada correctamente"
+                                    ) {
+                                        mostrarRecuperacion = false
+                                    }
+                                }
+                            }
+                        ) {
+                            Text("Actualizar")
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(
+                            onClick = {
+                                mostrarRecuperacion = false
+                            }
+                        ) {
+                            Text("Cancelar")
+                        }
+                    }
+                )
             }
 
             // ANIMACIÓN: tarjeta de error general (correo o contraseña incorrectos)

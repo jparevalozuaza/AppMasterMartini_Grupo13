@@ -191,4 +191,38 @@ class AuthViewModel @JvmOverloads constructor(
             onExito()
         }
     }
+
+    fun recuperarContrasena(
+        email: String,
+        nuevaClave: String,
+        onResultado: (String) -> Unit
+    ) {
+        val emailError = validarEmail(email)
+
+        if (emailError != null) {
+            onResultado(emailError)
+            return
+        }
+
+        val claveError = validarClaveNueva(nuevaClave)
+
+        if (claveError != null) {
+            onResultado(claveError)
+            return
+        }
+
+        viewModelScope.launch {
+            val actualizado =
+                usuarioRepository.actualizarClave(
+                    email.trim(),
+                    nuevaClave
+                )
+
+            if (actualizado) {
+                onResultado("Contraseña actualizada correctamente")
+            } else {
+                onResultado("No existe una cuenta asociada a ese correo")
+            }
+        }
+    }
 }
