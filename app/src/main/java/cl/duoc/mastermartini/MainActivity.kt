@@ -199,7 +199,7 @@ class MainActivity : ComponentActivity() {
                                 PerfilScreen(mainViewModel = viewModel, perfilViewModel = perfilViewModel)
                             }
                             composable(Screen.Aprender.route) { AprenderScreen(viewModel = viewModel) }
-                            composable(Screen.Favoritos.route) { FavoritosScreen(viewModel = viewModel) }
+                            composable(Screen.Favoritos.route) { FavoritosScreen(viewModel = viewModel, rol = rol) }
                             composable(Screen.Cursos.route) { CursosScreen(viewModel = viewModel) }
 
                             // Detalle del curso.
@@ -236,6 +236,7 @@ class MainActivity : ComponentActivity() {
                                     LeccionScreen(
                                         leccion = leccion,
                                         viewModel = viewModel,
+                                        rol = rol,
                                         onVolver = { navController.popBackStack() }
                                     )
                                 } else {
@@ -250,7 +251,7 @@ class MainActivity : ComponentActivity() {
                             ) { backStackEntry ->
                                 val contenidoId = backStackEntry.arguments?.getInt("contenidoId")
                                 val contenido = ContenidoRepository.contenidos.find { it.id == contenidoId }
-                                DetalleScreen(contenido = contenido, viewModel = viewModel)
+                                DetalleScreen(contenido = contenido, viewModel = viewModel, rol = rol)
                             }
 
                             // Recetas: lista, detalle y formulario (comparten recetaViewModel).
