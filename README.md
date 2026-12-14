@@ -251,7 +251,7 @@ El total general del informe es menor porque también incluye código que las pr
 
 ## 12. APK firmado
 
-El APK de lanzamiento (release), firmado con un keystore Java (`.jks`), **se entrega por la plataforma AVA** junto con esta entrega final.
+El APK de lanzamiento (release), firmado con un keystore Java (`.jks`), está en `apk/MartiniApp-v1.0.apk` y también se entrega por la plataforma AVA.
 
 El keystore y sus contraseñas no se publican en el repositorio.
 
