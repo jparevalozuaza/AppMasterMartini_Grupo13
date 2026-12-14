@@ -60,6 +60,7 @@ import androidx.compose.material3.Button
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 
 // ─────────────────────────────────────────────────────────────
 // PANTALLA 1: BIENVENIDA / LOGIN (Integrante 1) — guía sección 6.1
@@ -76,6 +77,7 @@ fun LoginScreen(
     var mostrarRecuperacion by remember { mutableStateOf(false) }
     var emailRecuperacion by remember { mutableStateOf("") }
     var nuevaClave by remember { mutableStateOf("") }
+    var repetirClave by remember { mutableStateOf("") }
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) }
@@ -193,13 +195,36 @@ fun LoginScreen(
                                 },
                                 label = {
                                     Text("Nueva contraseña")
-                                }
+                                },
+
+                                visualTransformation = PasswordVisualTransformation()
+                            )
+
+                            OutlinedTextField(
+                                value = repetirClave,
+                                onValueChange = {
+                                    repetirClave = it
+                                },
+                                label = {
+                                    Text("Confirmar contraseña")
+                                },
+                                visualTransformation = PasswordVisualTransformation()
                             )
                         }
                     },
                     confirmButton = {
                         Button(
                             onClick = {
+                                if (nuevaClave != repetirClave) {
+
+                                    scope.launch {
+                                        snackbarHostState.showSnackbar(
+                                            "Las contraseñas no coinciden"
+                                        )
+                                    }
+
+                                    return@Button
+                                }
                                 authViewModel.recuperarContrasena(
                                     emailRecuperacion,
                                     nuevaClave
