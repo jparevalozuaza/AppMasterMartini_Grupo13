@@ -26,7 +26,7 @@ import cl.duoc.mastermartini.data.entity.ProgresoEntity
         UsuarioEntity::class,
         ProgresoEntity::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -132,6 +132,57 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /*
+         * Base de datos versión 6: favoritos y progreso por cuenta.
+         * Se agrega la columna "emailUsuario" a las tablas favoritos y progreso.
+         * La clave primaria pasa a ser (emailUsuario, contenidoId), y SQLite no permite
+         * cambiar la clave primaria con ALTER TABLE. Por eso cada tabla se recrea:
+         *   1. Se crea la tabla nueva con la estructura nueva.
+         *   2. Se copian los datos guardados, asignándolos a la cuenta demo
+         *      (antes no se registraba de quién eran).
+         *   3. Se elimina la tabla antigua y la nueva toma su nombre.
+         */
+        private val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE favoritos_nueva (
+                        emailUsuario TEXT NOT NULL,
+                        contenidoId INTEGER NOT NULL,
+                        PRIMARY KEY(emailUsuario, contenidoId)
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    INSERT INTO favoritos_nueva (emailUsuario, contenidoId)
+                    SELECT 'demo@martini.cl', contenidoId FROM favoritos
+                    """.trimIndent()
+                )
+                db.execSQL("DROP TABLE favoritos")
+                db.execSQL("ALTER TABLE favoritos_nueva RENAME TO favoritos")
+
+                db.execSQL(
+                    """
+                    CREATE TABLE progreso_nueva (
+                        emailUsuario TEXT NOT NULL,
+                        contenidoId INTEGER NOT NULL,
+                        completado INTEGER NOT NULL,
+                        PRIMARY KEY(emailUsuario, contenidoId)
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    INSERT INTO progreso_nueva (emailUsuario, contenidoId, completado)
+                    SELECT 'demo@martini.cl', contenidoId, completado FROM progreso
+                    """.trimIndent()
+                )
+                db.execSQL("DROP TABLE progreso")
+                db.execSQL("ALTER TABLE progreso_nueva RENAME TO progreso")
+            }
+        }
+
         @Volatile
         private var INSTANCE: AppDatabase? = null
 
@@ -147,7 +198,8 @@ abstract class AppDatabase : RoomDatabase() {
                         MIGRATION_1_3,
                         MIGRATION_2_3,
                         MIGRATION_3_4,
-                        MIGRATION_4_5
+                        MIGRATION_4_5,
+                        MIGRATION_5_6
                     )
 
 

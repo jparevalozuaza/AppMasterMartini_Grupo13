@@ -11,8 +11,9 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface FavoritoDao {
 
-    @Query("SELECT * FROM favoritos")
-    fun obtenerTodos(): Flow<List<FavoritoEntity>>
+    // Solo los favoritos de la cuenta indicada
+    @Query("SELECT * FROM favoritos WHERE emailUsuario = :email")
+    fun obtenerPorUsuario(email: String): Flow<List<FavoritoEntity>>
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertar(favorito: FavoritoEntity)
