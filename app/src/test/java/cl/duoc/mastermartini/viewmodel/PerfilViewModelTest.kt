@@ -4,6 +4,7 @@ import android.app.Application
 import cl.duoc.mastermartini.data.entity.UsuarioEntity
 import cl.duoc.mastermartini.data.repository.PreferenciasRepository
 import cl.duoc.mastermartini.data.repository.UsuarioRepository
+import cl.duoc.mastermartini.model.Rol
 import cl.duoc.mastermartini.ui.state.PerfilUiState
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.nulls.shouldBeNull
@@ -35,7 +36,8 @@ class PerfilViewModelTest : StringSpec({
         id = 1, nombre = "Camila Soto", email = "demo@martini.cl", telefono = "+56 9 5555 1234",
         rut = "12.345.678-5", tipoNegocio = "Pastelería", tamanoNegocio = "Pequeño",
         direccion = "Av. Ejemplo 123, Santiago", intereses = "Panadería,Pastelería",
-        claveHash = UsuarioRepository.hashClave("martini123")
+        claveHash = UsuarioRepository.hashClave("martini123"),
+        rol = Rol.Administrador.codigo
     )
 
     beforeTest { Dispatchers.setMain(UnconfinedTestDispatcher()) }
@@ -52,12 +54,15 @@ class PerfilViewModelTest : StringSpec({
         return preferencias
     }
 
-    // Room simulado: el correo de la cuenta demo devuelve a Camila
+    // Room simulado: el correo de la cuenta demo devuelve a Camila (Administradora).
+    // Sin sesión, el repositorio responde Invitado.
     fun crearViewModel(
         usuarios: UsuarioRepository = mockk(relaxed = true),
         preferencias: PreferenciasRepository = preferenciasSimuladas()
     ): PerfilViewModel {
         coEvery { usuarios.buscarPorEmail("demo@martini.cl") } returns camila
+        coEvery { usuarios.obtenerRol("demo@martini.cl") } returns Rol.Administrador
+        coEvery { usuarios.obtenerRol(null) } returns Rol.Invitado
         return PerfilViewModel(mockk<Application>(relaxed = true), usuarios, preferencias)
     }
 
@@ -80,17 +85,27 @@ class PerfilViewModelTest : StringSpec({
         coVerify(exactly = 0) { usuarios.buscarPorEmail(any()) }
     }
 
-    "el rol de administrador y el texto grande se leen desde DataStore" {
+    "el rol de la sesión se obtiene de Room y el texto grande de DataStore" {
         val vm = crearViewModel()
 
         runTest {
             // Los StateFlow con WhileSubscribed solo se actualizan si alguien los observa,
             // igual que en la app cuando la pantalla usa collectAsState()
-            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.esAdministrador.collect { } }
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.rol.collect { } }
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.textoGrande.collect { } }
 
-            vm.esAdministrador.value shouldBe true   // demo@martini.cl está en Roles
+            vm.rol.value shouldBe Rol.Administrador   // demo@martini.cl tiene el rol ADMINISTRADOR
             vm.textoGrande.value shouldBe true
+        }
+    }
+
+    "sin sesión iniciada el rol es Invitado" {
+        val vm = crearViewModel(preferencias = preferenciasSimuladas(email = null))
+
+        runTest {
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.rol.collect { } }
+
+            vm.rol.value shouldBe Rol.Invitado
         }
     }
 
