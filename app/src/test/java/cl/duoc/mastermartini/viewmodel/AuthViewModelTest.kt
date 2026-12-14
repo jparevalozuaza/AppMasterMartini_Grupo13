@@ -191,4 +191,74 @@ class AuthViewModelTest : StringSpec({
         coVerify(exactly = 1) { preferencias.guardarSesion("ana@martini.cl") }
         registrado shouldBe true
     }
+
+    "recuperar contraseña con correo inválido devuelve error" {
+
+        val vm = crearViewModel()
+
+        var resultado = ""
+
+        vm.recuperarContrasena(
+            "correo-malo",
+            "clave123"
+        ) {
+            resultado = it
+        }
+
+        resultado shouldBe "Correo no válido. Ejemplo: nombre@correo.cl"
+    }
+
+    "recuperar contraseña para usuario inexistente informa error" {
+
+        val usuarios = mockk<UsuarioRepository>(relaxed = true)
+
+        coEvery {
+            usuarios.actualizarClave(any(), any())
+        } returns false
+
+        val vm = crearViewModel(usuarios)
+
+        var resultado = ""
+
+        vm.recuperarContrasena(
+            "noexiste@test.cl",
+            "clave123"
+        ) {
+            resultado = it
+        }
+
+        resultado shouldBe "No existe una cuenta asociada a ese correo"
+    }
+
+    "recuperar contraseña actualiza correctamente la clave" {
+
+        val usuarios = mockk<UsuarioRepository>(relaxed = true)
+
+        coEvery {
+            usuarios.actualizarClave(
+                "demo@martini.cl",
+                "claveNueva123"
+            )
+        } returns true
+
+        val vm = crearViewModel(usuarios)
+
+        var resultado = ""
+
+        vm.recuperarContrasena(
+            "demo@martini.cl",
+            "claveNueva123"
+        ) {
+            resultado = it
+        }
+
+        coVerify(exactly = 1) {
+            usuarios.actualizarClave(
+                "demo@martini.cl",
+                "claveNueva123"
+            )
+        }
+
+        resultado shouldBe "Contraseña actualizada correctamente"
+    }
 })
