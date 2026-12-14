@@ -53,6 +53,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import cl.duoc.mastermartini.navigation.Screen
 import cl.duoc.mastermartini.ui.components.AvatarPerfil
@@ -78,6 +79,7 @@ fun PerfilScreen(
     val textoGrande by perfilViewModel.textoGrande.collectAsState()
     val reducirMovimiento by perfilViewModel.reducirMovimiento.collectAsState()
     val subtitulos by perfilViewModel.subtitulos.collectAsState()
+    val rol by perfilViewModel.rol.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
 
     // Al entrar a la pantalla se carga el perfil del usuario con sesión iniciada
@@ -146,7 +148,7 @@ fun PerfilScreen(
                 }
             }
 
-            // Sin sesión: se ofrece volver al Login
+            // Sin sesión (rol Invitado): se ofrece ir al Login para ingresar o crear una cuenta
             usuario == null -> {
                 Column(
                     modifier = Modifier
@@ -156,10 +158,17 @@ fun PerfilScreen(
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text("No hay una sesión iniciada.", style = MaterialTheme.typography.titleMedium)
+                    Text("Estás explorando como invitado.", style = MaterialTheme.typography.titleMedium)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "Inicia sesión o crea una cuenta para tener tu perfil, favoritos y progreso.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
                     Spacer(modifier = Modifier.height(16.dp))
                     PrimaryButton(
-                        texto = "Iniciar sesión",
+                        texto = "Iniciar sesión o crear cuenta",
                         onClick = { mainViewModel.navegarLimpiando(Screen.Login, Screen.Home) }
                     )
                 }
@@ -195,6 +204,18 @@ fun PerfilScreen(
                                 Text(
                                     text = usuario.email,
                                     style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                // Rol de la cuenta y lo que puede hacer (texto propio de cada rol)
+                                Text(
+                                    text = "Rol: ${rol.nombre}",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                Text(
+                                    text = rol.descripcion,
+                                    style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }

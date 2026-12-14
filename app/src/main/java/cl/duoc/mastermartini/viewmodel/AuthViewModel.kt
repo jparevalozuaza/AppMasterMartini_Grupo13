@@ -7,6 +7,7 @@ import cl.duoc.mastermartini.data.database.AppDatabase
 import cl.duoc.mastermartini.data.entity.UsuarioEntity
 import cl.duoc.mastermartini.data.repository.PreferenciasRepository
 import cl.duoc.mastermartini.data.repository.UsuarioRepository
+import cl.duoc.mastermartini.model.Rol
 import cl.duoc.mastermartini.ui.state.LoginUiState
 import cl.duoc.mastermartini.ui.state.RegistroErrores
 import cl.duoc.mastermartini.ui.state.RegistroUiState
@@ -53,8 +54,10 @@ class AuthViewModel @JvmOverloads constructor(
     val registro: StateFlow<RegistroUiState> = _registro.asStateFlow()
 
     init {
-        // Asegura que exista la cuenta demo (demo@martini.cl / martini123)
-        viewModelScope.launch { usuarioRepository.crearUsuarioDemoSiNoExiste() }
+        // Asegura que existan las cuentas demo, una por rol (clave: martini123):
+        // demo@martini.cl (Administrador), chef@martini.cl (Chef instructor)
+        // y emprendedor@martini.cl (Emprendedor)
+        viewModelScope.launch { usuarioRepository.crearCuentasDemoSiNoExisten() }
     }
 
     // ===================== LOGIN =====================
@@ -96,6 +99,17 @@ class AuthViewModel @JvmOverloads constructor(
                     )
                 }
             }
+        }
+    }
+
+    // ===================== INVITADO =====================
+    // Entra sin cuenta: se borra cualquier sesión anterior para que el rol
+    // calculado sea Invitado (sin sesión = Invitado) y no el de la última persona.
+    fun entrarComoInvitado(onListo: () -> Unit) {
+        viewModelScope.launch {
+            preferencias.cerrarSesion()
+            _login.value = LoginUiState()   // limpia lo que se haya escrito en el Login
+            onListo()
         }
     }
 
@@ -183,7 +197,8 @@ class AuthViewModel @JvmOverloads constructor(
                 tamanoNegocio = actual.tamanoNegocio,
                 direccion = actual.direccion.trim(),
                 intereses = actual.intereses.joinToString(","),
-                claveHash = UsuarioRepository.hashClave(actual.clave)
+                claveHash = UsuarioRepository.hashClave(actual.clave),
+                rol = Rol.Emprendedor.codigo   // nadie puede registrarse como administrador
             )
             usuarioRepository.registrar(nuevoUsuario)
             preferencias.guardarSesion(nuevoUsuario.email)

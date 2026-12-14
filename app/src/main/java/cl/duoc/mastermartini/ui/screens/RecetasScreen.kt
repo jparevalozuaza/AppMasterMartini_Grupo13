@@ -44,6 +44,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import cl.duoc.mastermartini.model.Receta
+import cl.duoc.mastermartini.model.Rol
 import cl.duoc.mastermartini.navigation.Screen
 import cl.duoc.mastermartini.ui.state.RecetaUiState
 import cl.duoc.mastermartini.viewmodel.RecetaViewModel
@@ -53,7 +54,7 @@ import cl.duoc.mastermartini.viewmodel.RecetaViewModel
 fun RecetasScreen(
     viewModel: RecetaViewModel,
     navController: NavController,
-    esAdministrador: Boolean        // true: muestra el botón "+" para crear recetas
+    rol: Rol                        // define qué acciones del CRUD se muestran
 ) {
     // Estado que entrega el ViewModel: Cargando, Exito o Error
     val estado by viewModel.estado.collectAsState()
@@ -108,9 +109,9 @@ fun RecetasScreen(
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         // Botón "+" para crear una receta nueva (abre el formulario vacío).
-        // Solo lo ve un administrador; un usuario común solo consulta.
+        // Solo lo ven los roles que pueden crear (Administrador y Chef instructor).
         floatingActionButton = {
-            if (esAdministrador) {
+            if (rol.puedeCrearRecetas) {
                 FloatingActionButton(
                     onClick = { navController.navigate(Screen.FormularioReceta.crearRuta(0)) }
                 ) {

@@ -8,8 +8,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import cl.duoc.mastermartini.data.database.AppDatabase
 import cl.duoc.mastermartini.data.repository.PreferenciasRepository
-import cl.duoc.mastermartini.utils.Roles
 import cl.duoc.mastermartini.data.repository.UsuarioRepository
+import cl.duoc.mastermartini.model.Rol
 import cl.duoc.mastermartini.ui.state.PerfilUiState
 import cl.duoc.mastermartini.utils.validarNombre
 import cl.duoc.mastermartini.utils.validarTelefono
@@ -53,12 +53,14 @@ class PerfilViewModel @JvmOverloads constructor(
     val subtitulos: StateFlow<Boolean> =
         preferencias.subtitulos.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
 
-    // Rol de la sesión actual: true si el correo con que se ingresó es de un administrador.
+    // Rol de la sesión actual (Administrador, Chef instructor, Emprendedor o Invitado).
+    // Correo de la sesión (DataStore) → usuario en Room → su columna "rol".
     // Se recalcula solo al iniciar o cerrar sesión, porque emailSesion es un Flow.
-    val esAdministrador: StateFlow<Boolean> =
+    // Mientras carga vale Invitado: nunca se muestran privilegios que no corresponden.
+    val rol: StateFlow<Rol> =
         preferencias.emailSesion
-            .map { email -> Roles.esAdministrador(email) }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+            .map { email -> usuarioRepository.obtenerRol(email) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), Rol.Invitado)
 
     // Carga el usuario de la sesión actual (correo guardado en DataStore → datos en Room)
     fun cargarPerfil() {

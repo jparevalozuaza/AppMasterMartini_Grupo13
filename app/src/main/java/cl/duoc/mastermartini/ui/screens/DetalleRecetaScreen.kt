@@ -31,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import cl.duoc.mastermartini.model.Rol
 import cl.duoc.mastermartini.ui.state.RecetaUiState
 import cl.duoc.mastermartini.viewmodel.RecetaViewModel
 
@@ -42,7 +43,7 @@ fun DetalleRecetaScreen(
     onVolver: () -> Unit,
     onEditar: (Int) -> Unit,        // abre el formulario con esta receta
     onEliminada: () -> Unit,        // vuelve a la lista después de eliminar
-    esAdministrador: Boolean        // true: muestra Editar y Eliminar
+    rol: Rol                        // define si se muestran Editar y Eliminar
 ) {
     // La receta se busca en la lista que entrega el ViewModel
     val estado by viewModel.estado.collectAsState()
@@ -141,15 +142,17 @@ fun DetalleRecetaScreen(
                     style = MaterialTheme.typography.bodyLarge
                 )
 
-                // Acciones del CRUD sobre esta receta: solo para administradores
-                if (esAdministrador) {
+                // Acciones del CRUD sobre esta receta: cada botón depende del permiso del rol
+                if (rol.puedeEditarRecetas) {
                     OutlinedButton(
                         onClick = { onEditar(receta.id) },
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text("Editar receta")
                     }
+                }
 
+                if (rol.puedeEliminarRecetas) {
                     OutlinedButton(
                         onClick = { confirmarEliminacion = true },
                         colors = ButtonDefaults.outlinedButtonColors(

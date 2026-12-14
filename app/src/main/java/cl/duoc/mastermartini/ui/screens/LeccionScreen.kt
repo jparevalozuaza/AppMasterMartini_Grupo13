@@ -20,6 +20,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import cl.duoc.mastermartini.model.Leccion
+import cl.duoc.mastermartini.model.Rol
+import cl.duoc.mastermartini.navigation.Screen
+import cl.duoc.mastermartini.ui.components.AvisoInvitado
 import cl.duoc.mastermartini.viewmodel.MainViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -27,6 +30,7 @@ import cl.duoc.mastermartini.viewmodel.MainViewModel
 fun LeccionScreen(
     leccion: Leccion,
     viewModel: MainViewModel,
+    rol: Rol,                       // el Invitado no puede marcar lecciones como completadas
     onVolver: () -> Unit
 ) {
     val completada = viewModel.progreso.value.contains(leccion.id)
@@ -75,33 +79,40 @@ fun LeccionScreen(
                 style = MaterialTheme.typography.bodyLarge
             )
 
-            Text(
-                text = if (completada) {
-                    "Has completado esta lección."
-                } else {
-                    "Aún tienes esta lección pendiente."
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (completada) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                }
-            )
-
-            Button(
-                onClick = {
-                    viewModel.alternarProgreso(leccion.id)
-                },
-                modifier = Modifier.fillMaxSize()
-            ) {
+            // Marcar el progreso requiere cuenta: el Invitado ve un aviso para ingresar
+            if (!rol.puedeGuardarAvance) {
+                AvisoInvitado(
+                    onIngresar = { viewModel.navegarLimpiando(Screen.Login, Screen.Home) }
+                )
+            } else {
                 Text(
                     text = if (completada) {
-                        "Marcar como pendiente"
+                        "Has completado esta lección."
                     } else {
-                        "Marcar como completada"
+                        "Aún tienes esta lección pendiente."
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (completada) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
                     }
                 )
+
+                Button(
+                    onClick = {
+                        viewModel.alternarProgreso(leccion.id)
+                    },
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    Text(
+                        text = if (completada) {
+                            "Marcar como pendiente"
+                        } else {
+                            "Marcar como completada"
+                        }
+                    )
+                }
             }
         }
     }

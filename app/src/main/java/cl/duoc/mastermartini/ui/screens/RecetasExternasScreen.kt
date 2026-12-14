@@ -51,6 +51,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import cl.duoc.mastermartini.model.RecetaExterna
+import cl.duoc.mastermartini.model.Rol
 import cl.duoc.mastermartini.ui.components.MartiniTextField
 import cl.duoc.mastermartini.ui.state.RecetaExternaUiState
 import cl.duoc.mastermartini.viewmodel.RecetaExternaViewModel
@@ -59,14 +60,14 @@ import cl.duoc.mastermartini.viewmodel.RecetaExternaViewModel
 // "RECETAS DEL MUNDO": datos de la API externa DummyJSON (en inglés).
 // Está separada de las recetas propias de Master Martini (otra pantalla,
 // otro modelo, otro ViewModel y otro repositorio).
-// Todos pueden consultar y buscar (GET); solo un administrador ve
-// crear (POST), editar (PUT) y eliminar (DELETE).
+// Todos pueden consultar y buscar (GET). Crear (POST), editar (PUT) y
+// eliminar (DELETE) dependen de los permisos del rol de la sesión.
 // ─────────────────────────────────────────────────────────────
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RecetasExternasScreen(
     viewModel: RecetaExternaViewModel,
-    esAdministrador: Boolean,
+    rol: Rol,
     onVolver: () -> Unit
 ) {
     val estado by viewModel.estado.collectAsState()
@@ -107,7 +108,7 @@ fun RecetasExternasScreen(
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
-            if (esAdministrador) {
+            if (rol.puedeCrearRecetas) {
                 FloatingActionButton(onClick = { viewModel.abrirFormularioNueva() }) {
                     Icon(Icons.Filled.Add, contentDescription = "Agregar receta del mundo")
                 }
@@ -177,7 +178,8 @@ fun RecetasExternasScreen(
                         items(e.recetas, key = { it.id }) { receta ->
                             TarjetaRecetaExterna(
                                 receta = receta,
-                                esAdministrador = esAdministrador,
+                                puedeEditar = rol.puedeEditarRecetas,
+                                puedeEliminar = rol.puedeEliminarRecetas,
                                 onEditar = { viewModel.abrirFormularioEdicion(receta) },
                                 onEliminar = { recetaAEliminar = receta }
                             )
@@ -266,7 +268,8 @@ fun RecetasExternasScreen(
 @Composable
 private fun TarjetaRecetaExterna(
     receta: RecetaExterna,
-    esAdministrador: Boolean,
+    puedeEditar: Boolean,
+    puedeEliminar: Boolean,
     onEditar: () -> Unit,
     onEliminar: () -> Unit
 ) {
@@ -329,12 +332,16 @@ private fun TarjetaRecetaExterna(
                 }
             }
 
-            // Acciones del CRUD: solo para administradores
-            if (esAdministrador) {
+            // Acciones del CRUD: cada botón depende del permiso del rol
+            if (puedeEditar || puedeEliminar) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = onEditar) { Text("Editar") }
-                    TextButton(onClick = onEliminar) {
-                        Text("Eliminar", color = MaterialTheme.colorScheme.error)
+                    if (puedeEditar) {
+                        TextButton(onClick = onEditar) { Text("Editar") }
+                    }
+                    if (puedeEliminar) {
+                        TextButton(onClick = onEliminar) {
+                            Text("Eliminar", color = MaterialTheme.colorScheme.error)
+                        }
                     }
                 }
             }

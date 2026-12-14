@@ -83,8 +83,10 @@ class MainActivity : ComponentActivity() {
                 val textoGrande by perfilViewModel.textoGrande.collectAsState()
                 val reducirMovimiento by perfilViewModel.reducirMovimiento.collectAsState()
 
-                // Rol de la sesión: solo un administrador ve crear, editar y eliminar recetas
-                val esAdministrador by perfilViewModel.esAdministrador.collectAsState()
+                // Rol de la sesión (Administrador, Chef instructor, Emprendedor o Invitado).
+                // Cada pantalla le pregunta al rol qué puede mostrar: crear, editar, eliminar
+                // recetas o guardar favoritos y progreso.
+                val rol by perfilViewModel.rol.collectAsState()
 
                 // Aplica el aumento de tamaño de texto a todas las pantallas.
                 val densidadActual = LocalDensity.current
@@ -197,7 +199,7 @@ class MainActivity : ComponentActivity() {
                                 PerfilScreen(mainViewModel = viewModel, perfilViewModel = perfilViewModel)
                             }
                             composable(Screen.Aprender.route) { AprenderScreen(viewModel = viewModel) }
-                            composable(Screen.Favoritos.route) { FavoritosScreen(viewModel = viewModel) }
+                            composable(Screen.Favoritos.route) { FavoritosScreen(viewModel = viewModel, rol = rol) }
                             composable(Screen.Cursos.route) { CursosScreen(viewModel = viewModel) }
 
                             // Detalle del curso.
@@ -234,6 +236,7 @@ class MainActivity : ComponentActivity() {
                                     LeccionScreen(
                                         leccion = leccion,
                                         viewModel = viewModel,
+                                        rol = rol,
                                         onVolver = { navController.popBackStack() }
                                     )
                                 } else {
@@ -248,7 +251,7 @@ class MainActivity : ComponentActivity() {
                             ) { backStackEntry ->
                                 val contenidoId = backStackEntry.arguments?.getInt("contenidoId")
                                 val contenido = ContenidoRepository.contenidos.find { it.id == contenidoId }
-                                DetalleScreen(contenido = contenido, viewModel = viewModel)
+                                DetalleScreen(contenido = contenido, viewModel = viewModel, rol = rol)
                             }
 
                             // Recetas: lista, detalle y formulario (comparten recetaViewModel).
@@ -256,7 +259,7 @@ class MainActivity : ComponentActivity() {
                                 RecetasScreen(
                                     viewModel = recetaViewModel,
                                     navController = navController,
-                                    esAdministrador = esAdministrador
+                                    rol = rol
                                 )
                             }
                             composable(
@@ -272,7 +275,7 @@ class MainActivity : ComponentActivity() {
                                         navController.navigate(Screen.FormularioReceta.crearRuta(id))
                                     },
                                     onEliminada = { navController.popBackStack() },
-                                    esAdministrador = esAdministrador
+                                    rol = rol
                                 )
                             }
                             // Recetas del mundo (API externa): su ViewModel vive solo mientras
@@ -281,7 +284,7 @@ class MainActivity : ComponentActivity() {
                                 val recetaExternaViewModel: RecetaExternaViewModel = viewModel()
                                 RecetasExternasScreen(
                                     viewModel = recetaExternaViewModel,
-                                    esAdministrador = esAdministrador,
+                                    rol = rol,
                                     onVolver = { navController.popBackStack() }
                                 )
                             }

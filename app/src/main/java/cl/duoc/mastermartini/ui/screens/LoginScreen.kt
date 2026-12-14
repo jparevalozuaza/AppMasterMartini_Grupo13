@@ -331,6 +331,19 @@ fun LoginScreen(
                 onClick = { mainViewModel.navigateToRoute(Screen.Registro.route) }
             )
 
+            // Rol Invitado: explora la app sin cuenta (solo consulta).
+            // Se borra cualquier sesión anterior antes de entrar.
+            Spacer(modifier = Modifier.height(8.dp))
+            TextButton(
+                onClick = {
+                    authViewModel.entrarComoInvitado(
+                        onListo = { mainViewModel.navegarLimpiando(Screen.Home, Screen.Login) }
+                    )
+                }
+            ) {
+                Text("Explorar como invitado", fontWeight = FontWeight.Bold)
+            }
+
             Spacer(modifier = Modifier.height(24.dp))
         }
     }
