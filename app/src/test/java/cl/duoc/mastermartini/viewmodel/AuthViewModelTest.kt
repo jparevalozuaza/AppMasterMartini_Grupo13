@@ -4,6 +4,7 @@ import android.app.Application
 import cl.duoc.mastermartini.data.entity.UsuarioEntity
 import cl.duoc.mastermartini.data.repository.PreferenciasRepository
 import cl.duoc.mastermartini.data.repository.UsuarioRepository
+import cl.duoc.mastermartini.model.Rol
 import cl.duoc.mastermartini.ui.state.LoginUiState
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.nulls.shouldBeNull
@@ -66,12 +67,26 @@ class AuthViewModelTest : StringSpec({
 
     // ===================== LOGIN =====================
 
-    "al crearse asegura que exista la cuenta demo" {
+    "al crearse asegura que existan las cuentas demo de cada rol" {
         val usuarios = mockk<UsuarioRepository>(relaxed = true)
 
         crearViewModel(usuarios)
 
-        coVerify(exactly = 1) { usuarios.crearUsuarioDemoSiNoExiste() }
+        coVerify(exactly = 1) { usuarios.crearCuentasDemoSiNoExisten() }
+    }
+
+    "entrar como invitado borra la sesión anterior y limpia el formulario de Login" {
+        val preferencias = mockk<PreferenciasRepository>(relaxed = true)
+        val vm = crearViewModel(preferencias = preferencias)
+        vm.onLoginEmailChange("demo@martini.cl")   // quedó algo escrito en el Login
+        var listo = false
+
+        vm.entrarComoInvitado { listo = true }
+
+        // Sin sesión el rol es Invitado: no hereda los privilegios de la cuenta anterior
+        coVerify(exactly = 1) { preferencias.cerrarSesion() }
+        vm.login.value shouldBe LoginUiState()
+        listo shouldBe true
     }
 
     "un login con campos vacíos marca los errores y no consulta la base de datos" {
@@ -180,12 +195,13 @@ class AuthViewModelTest : StringSpec({
 
         vm.registrar { registrado = true }
 
-        // El correo se guarda limpio y la contraseña solo como hash SHA-256
+        // El correo se guarda limpio, la contraseña solo como hash SHA-256 y el rol es Emprendedor
         coVerify(exactly = 1) {
             usuarios.registrar(match {
                 it.email == "ana@martini.cl" &&
                     it.claveHash == UsuarioRepository.hashClave("clave123") &&
-                    it.intereses == "Panadería"
+                    it.intereses == "Panadería" &&
+                    it.rol == Rol.Emprendedor.codigo   // toda cuenta nueva nace como Emprendedor
             })
         }
         coVerify(exactly = 1) { preferencias.guardarSesion("ana@martini.cl") }

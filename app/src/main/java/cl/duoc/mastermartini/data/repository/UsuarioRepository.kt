@@ -2,6 +2,7 @@ package cl.duoc.mastermartini.data.repository
 
 import cl.duoc.mastermartini.data.dao.UsuarioDao
 import cl.duoc.mastermartini.data.entity.UsuarioEntity
+import cl.duoc.mastermartini.model.Rol
 import java.security.MessageDigest
 
 // ─────────────────────────────────────────────────────────────
@@ -34,29 +35,71 @@ class UsuarioRepository(
         return if (usuario.claveHash == hashClave(clave)) usuario else null
     }
 
-    // Crea la cuenta demo del mockup la primera vez que se abre la app
-    suspend fun crearUsuarioDemoSiNoExiste() {
-        if (buscarPorEmail(EMAIL_DEMO) == null) {
-            usuarioDao.insertar(
-                UsuarioEntity(
-                    nombre = "Camila Soto",
-                    email = EMAIL_DEMO,
-                    telefono = "+56 9 5555 1234",
-                    rut = "12.345.678-5",
-                    tipoNegocio = "Pastelería",
-                    tamanoNegocio = "Pequeño",
-                    direccion = "Av. Ejemplo 123, Santiago",
-                    intereses = "Panadería,Pastelería",
-                    claveHash = hashClave(CLAVE_DEMO)
-                )
-            )
+    // Rol de quien tiene la sesión iniciada.
+    // Sin sesión (o si la cuenta ya no existe) se trata como Invitado: sin privilegios.
+    suspend fun obtenerRol(email: String?): Rol {
+        if (email == null) return Rol.Invitado
+        val usuario = buscarPorEmail(email) ?: return Rol.Invitado
+        return Rol.desdeCodigo(usuario.rol)
+    }
+
+    // Crea las cuentas de demostración la primera vez que se abre la app:
+    // una por cada rol que necesita cuenta (el Invitado no tiene cuenta).
+    // Si una cuenta ya existe, no se toca.
+    suspend fun crearCuentasDemoSiNoExisten() {
+        cuentasDemo().forEach { cuenta ->
+            if (buscarPorEmail(cuenta.email) == null) {
+                usuarioDao.insertar(cuenta)
+            }
         }
     }
 
+    // Datos ficticios para la demostración académica (todas con la clave CLAVE_DEMO)
+    private fun cuentasDemo(): List<UsuarioEntity> = listOf(
+        UsuarioEntity(
+            nombre = "Camila Soto",
+            email = EMAIL_DEMO,
+            telefono = "+56 9 5555 1234",
+            rut = "12.345.678-5",
+            tipoNegocio = "Pastelería",
+            tamanoNegocio = "Pequeño",
+            direccion = "Av. Ejemplo 123, Santiago",
+            intereses = "Panadería,Pastelería",
+            claveHash = hashClave(CLAVE_DEMO),
+            rol = Rol.Administrador.codigo
+        ),
+        UsuarioEntity(
+            nombre = "Matías Rojas",
+            email = EMAIL_CHEF,
+            telefono = "+56 9 6666 2345",
+            rut = "13.579.246-2",
+            tipoNegocio = "Chocolatería",
+            tamanoNegocio = "Mediano",
+            direccion = "Av. Providencia 456, Santiago",
+            intereses = "Chocolatería,Pastelería",
+            claveHash = hashClave(CLAVE_DEMO),
+            rol = Rol.ChefInstructor.codigo
+        ),
+        UsuarioEntity(
+            nombre = "Valentina Muñoz",
+            email = EMAIL_EMPRENDEDOR,
+            telefono = "+56 9 7777 3456",
+            rut = "17.654.321-3",
+            tipoNegocio = "Panadería",
+            tamanoNegocio = "Pequeño",
+            direccion = "Calle Los Aromos 789, Valparaíso",
+            intereses = "Panadería,Galletas",
+            claveHash = hashClave(CLAVE_DEMO),
+            rol = Rol.Emprendedor.codigo
+        )
+    )
+
     companion object {
         // Datos ficticios para la demostración académica
-        const val EMAIL_DEMO = "demo@martini.cl"
-        const val CLAVE_DEMO = "martini123"
+        const val EMAIL_DEMO = "demo@martini.cl"                // Administrador
+        const val EMAIL_CHEF = "chef@martini.cl"                // Chef instructor
+        const val EMAIL_EMPRENDEDOR = "emprendedor@martini.cl"  // Emprendedor
+        const val CLAVE_DEMO = "martini123"                     // misma clave para las 3 cuentas
 
         // SEGURIDAD: se guarda un "hash" SHA-256 de la contraseña, no la contraseña.
         // Un hash es una huella irreversible: sirve para comparar, pero no para leer la clave.

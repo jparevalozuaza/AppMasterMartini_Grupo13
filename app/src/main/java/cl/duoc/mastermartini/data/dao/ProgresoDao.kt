@@ -10,12 +10,13 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface ProgresoDao {
 
-    @Query("SELECT * FROM progreso")
-    fun obtenerTodos(): Flow<List<ProgresoEntity>>
+    // Solo el progreso de la cuenta indicada
+    @Query("SELECT * FROM progreso WHERE emailUsuario = :email")
+    fun obtenerPorUsuario(email: String): Flow<List<ProgresoEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun guardar(progreso: ProgresoEntity)
 
-    @Query("DELETE FROM progreso WHERE contenidoId = :contenidoId")
-    suspend fun eliminar(contenidoId: Int)
+    @Query("DELETE FROM progreso WHERE emailUsuario = :email AND contenidoId = :contenidoId")
+    suspend fun eliminar(email: String, contenidoId: Int)
 }

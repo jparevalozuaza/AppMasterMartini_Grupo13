@@ -13,28 +13,32 @@ import kotlinx.coroutines.test.runTest
 
 // ─────────────────────────────────────────────────────────────
 // PRUEBAS DEL REPOSITORIO DE FAVORITOS (DAO de Room simulado)
+// Cada favorito pertenece a una cuenta: todas las operaciones llevan el correo.
 // ─────────────────────────────────────────────────────────────
 class FavoritoRepositoryTest : StringSpec({
 
-    "obtenerTodos entrega los favoritos que guarda Room" {
+    "obtenerPorUsuario entrega solo los favoritos de esa cuenta" {
         val dao = mockk<FavoritoDao>()
-        every { dao.obtenerTodos() } returns flowOf(listOf(FavoritoEntity(1), FavoritoEntity(4)))
+        every { dao.obtenerPorUsuario("demo@martini.cl") } returns flowOf(
+            listOf(FavoritoEntity("demo@martini.cl", 1), FavoritoEntity("demo@martini.cl", 4))
+        )
 
         runTest {
-            FavoritoRepository(dao).obtenerTodos().first().map { it.contenidoId } shouldBe listOf(1, 4)
+            FavoritoRepository(dao).obtenerPorUsuario("demo@martini.cl").first()
+                .map { it.contenidoId } shouldBe listOf(1, 4)
         }
     }
 
-    "insertar y eliminar convierten el id del contenido en un FavoritoEntity" {
+    "insertar y eliminar guardan el correo de la cuenta junto al contenido" {
         val dao = mockk<FavoritoDao>(relaxed = true)
         val repo = FavoritoRepository(dao)
 
         runTest {
-            repo.insertar(4)
-            repo.eliminar(4)
+            repo.insertar("chef@martini.cl", 4)
+            repo.eliminar("chef@martini.cl", 4)
         }
 
-        coVerify(exactly = 1) { dao.insertar(FavoritoEntity(4)) }
-        coVerify(exactly = 1) { dao.eliminar(FavoritoEntity(4)) }
+        coVerify(exactly = 1) { dao.insertar(FavoritoEntity("chef@martini.cl", 4)) }
+        coVerify(exactly = 1) { dao.eliminar(FavoritoEntity("chef@martini.cl", 4)) }
     }
 })

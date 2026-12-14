@@ -17,14 +17,16 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import cl.duoc.mastermartini.model.Rol
 import cl.duoc.mastermartini.navigation.Screen
 import cl.duoc.mastermartini.data.repository.ContenidoRepository
+import cl.duoc.mastermartini.ui.components.AvisoInvitado
 import cl.duoc.mastermartini.viewmodel.MainViewModel
 import androidx.compose.material3.OutlinedButton
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FavoritosScreen(viewModel: MainViewModel) {
+fun FavoritosScreen(viewModel: MainViewModel, rol: Rol) {
 
     val idsFavoritos = viewModel.favoritos.value
 
@@ -40,7 +42,20 @@ fun FavoritosScreen(viewModel: MainViewModel) {
         }
     ) { innerPadding ->
 
-        if (contenidosFavoritos.isEmpty()) {
+        if (!rol.puedeGuardarAvance) {
+            // El Invitado no tiene cuenta, por lo tanto no tiene favoritos propios
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.Center
+            ) {
+                AvisoInvitado(
+                    onIngresar = { viewModel.navegarLimpiando(Screen.Login, Screen.Home) }
+                )
+            }
+        } else if (contenidosFavoritos.isEmpty()) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()

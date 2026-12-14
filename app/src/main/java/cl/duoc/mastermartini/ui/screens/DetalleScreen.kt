@@ -27,13 +27,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import cl.duoc.mastermartini.model.Contenido
+import cl.duoc.mastermartini.model.Rol
+import cl.duoc.mastermartini.navigation.Screen
+import cl.duoc.mastermartini.ui.components.AvisoInvitado
 import cl.duoc.mastermartini.viewmodel.MainViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DetalleScreen(
     contenido: Contenido?,
-    viewModel: MainViewModel
+    viewModel: MainViewModel,
+    rol: Rol                        // el Invitado no puede guardar progreso ni favoritos
 ) {
     Scaffold(
         topBar = {
@@ -75,71 +79,78 @@ fun DetalleScreen(
                     style = MaterialTheme.typography.bodyLarge
                 )
 
-                val estaCompletado = viewModel.estaCompletado(contenido.id)
+                // Progreso y favoritos requieren cuenta: el Invitado ve un aviso para ingresar
+                if (!rol.puedeGuardarAvance) {
+                    AvisoInvitado(
+                        onIngresar = { viewModel.navegarLimpiando(Screen.Login, Screen.Home) }
+                    )
+                } else {
+                    val estaCompletado = viewModel.estaCompletado(contenido.id)
 
-                val colorEstado by animateColorAsState(
-                    targetValue = if (estaCompletado) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                    animationSpec = tween(durationMillis = 400),
-                    label = "Color del estado"
-                )
-
-                Text(
-                    text = if (estaCompletado) {
-                        "Estado: Completado ✓"
-                    } else {
-                        "Estado: Pendiente"
-                    },
-                    style = MaterialTheme.typography.titleMedium,
-                    color = colorEstado
-                )
-
-                Button(
-                    onClick = {
-                        viewModel.alternarProgreso(contenido.id)
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    AnimatedContent(
-                        targetState = estaCompletado,
-                        transitionSpec = {
-                            fadeIn(
-                                animationSpec = tween(250)
-                            ) togetherWith fadeOut(
-                                animationSpec = tween(150)
-                            )
+                    val colorEstado by animateColorAsState(
+                        targetValue = if (estaCompletado) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
                         },
-                        label = "Cambio del texto de progreso"
-                    ) { completado ->
+                        animationSpec = tween(durationMillis = 400),
+                        label = "Color del estado"
+                    )
+
+                    Text(
+                        text = if (estaCompletado) {
+                            "Estado: Completado ✓"
+                        } else {
+                            "Estado: Pendiente"
+                        },
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colorEstado
+                    )
+
+                    Button(
+                        onClick = {
+                            viewModel.alternarProgreso(contenido.id)
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        AnimatedContent(
+                            targetState = estaCompletado,
+                            transitionSpec = {
+                                fadeIn(
+                                    animationSpec = tween(250)
+                                ) togetherWith fadeOut(
+                                    animationSpec = tween(150)
+                                )
+                            },
+                            label = "Cambio del texto de progreso"
+                        ) { completado ->
+                            Text(
+                                text = if (completado) {
+                                    "Marcar como pendiente"
+                                } else {
+                                    "Marcar como completado"
+                                }
+                            )
+                        }
+                    }
+
+                    val esFavorito =
+                        viewModel.favoritos.value.contains(contenido.id)
+
+                    OutlinedButton(
+                        onClick = {
+                            viewModel.alternarFavorito(contenido.id)
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
                         Text(
-                            text = if (completado) {
-                                "Marcar como pendiente"
+                            text = if (esFavorito) {
+                                "★ Quitar de favoritos"
                             } else {
-                                "Marcar como completado"
+                                "☆ Agregar a favoritos"
                             }
                         )
                     }
-                }
-
-                val esFavorito =
-                    viewModel.favoritos.value.contains(contenido.id)
-
-                OutlinedButton(
-                    onClick = {
-                        viewModel.alternarFavorito(contenido.id)
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = if (esFavorito) {
-                            "★ Quitar de favoritos"
-                        } else {
-                            "☆ Agregar a favoritos"
-                        }
-                    )
                 }
             } else {
                 Text("No se encontró el contenido solicitado.")
