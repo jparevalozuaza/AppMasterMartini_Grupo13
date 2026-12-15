@@ -13,31 +13,35 @@ import kotlinx.coroutines.test.runTest
 
 // ─────────────────────────────────────────────────────────────
 // PRUEBAS DEL REPOSITORIO DE PROGRESO (DAO de Room simulado)
+// Cada lección completada pertenece a una cuenta: todas las operaciones llevan el correo.
 // ─────────────────────────────────────────────────────────────
 class ProgresoRepositoryTest : StringSpec({
 
-    "obtenerTodos entrega el progreso que guarda Room" {
+    "obtenerPorUsuario entrega solo el progreso de esa cuenta" {
         val dao = mockk<ProgresoDao>()
-        every { dao.obtenerTodos() } returns flowOf(listOf(ProgresoEntity(5, completado = true)))
+        val progreso = listOf(ProgresoEntity("demo@martini.cl", 5, completado = true))
+        every { dao.obtenerPorUsuario("demo@martini.cl") } returns flowOf(progreso)
 
         runTest {
-            ProgresoRepository(dao).obtenerTodos().first() shouldBe listOf(ProgresoEntity(5, completado = true))
+            ProgresoRepository(dao).obtenerPorUsuario("demo@martini.cl").first() shouldBe progreso
         }
     }
 
-    "marcarCompletado guarda la lección como completada" {
+    "marcarCompletado guarda la lección como completada para esa cuenta" {
         val dao = mockk<ProgresoDao>(relaxed = true)
 
-        runTest { ProgresoRepository(dao).marcarCompletado(5) }
+        runTest { ProgresoRepository(dao).marcarCompletado("demo@martini.cl", 5) }
 
-        coVerify(exactly = 1) { dao.guardar(ProgresoEntity(contenidoId = 5, completado = true)) }
+        coVerify(exactly = 1) {
+            dao.guardar(ProgresoEntity(emailUsuario = "demo@martini.cl", contenidoId = 5, completado = true))
+        }
     }
 
-    "marcarPendiente borra el registro de esa lección" {
+    "marcarPendiente borra el registro de esa lección solo para esa cuenta" {
         val dao = mockk<ProgresoDao>(relaxed = true)
 
-        runTest { ProgresoRepository(dao).marcarPendiente(5) }
+        runTest { ProgresoRepository(dao).marcarPendiente("demo@martini.cl", 5) }
 
-        coVerify(exactly = 1) { dao.eliminar(5) }
+        coVerify(exactly = 1) { dao.eliminar("demo@martini.cl", 5) }
     }
 })

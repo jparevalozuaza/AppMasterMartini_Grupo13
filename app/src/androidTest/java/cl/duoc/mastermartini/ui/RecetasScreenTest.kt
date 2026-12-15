@@ -9,6 +9,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.navigation.compose.rememberNavController
 import cl.duoc.mastermartini.data.repository.RecetaFakeRepository
+import cl.duoc.mastermartini.model.Rol
 import cl.duoc.mastermartini.ui.screens.RecetaFormScreen
 import cl.duoc.mastermartini.ui.screens.RecetasScreen
 import cl.duoc.mastermartini.viewmodel.RecetaViewModel
@@ -43,7 +44,7 @@ class RecetasScreenTest {
             RecetasScreen(
                 viewModel = viewModelConDatosSimulados(),
                 navController = rememberNavController(),
-                esAdministrador = true
+                rol = Rol.Administrador
             )
         }
         esperarTexto("Brownie de chocolate")
@@ -58,7 +59,7 @@ class RecetasScreenTest {
             RecetasScreen(
                 viewModel = viewModelConDatosSimulados(),
                 navController = rememberNavController(),
-                esAdministrador = true
+                rol = Rol.Administrador
             )
         }
 
@@ -71,7 +72,7 @@ class RecetasScreenTest {
             RecetasScreen(
                 viewModel = viewModelConDatosSimulados(),
                 navController = rememberNavController(),
-                esAdministrador = false
+                rol = Rol.Emprendedor
             )
         }
         esperarTexto("Brownie de chocolate")

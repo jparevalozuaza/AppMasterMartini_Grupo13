@@ -83,4 +83,41 @@ class RecetaRemoteRepositoryTest : StringSpec({
             excepcion.code() shouldBe 500
         }
     }
+
+    "obtenerReceta convierte la receta cuando el servidor responde 200" {
+        val api = mockk<RecetaApiService>()
+        coEvery { api.obtenerReceta(1) } returns Response.success(dto)
+        val repo = RecetaRemoteRepository(api)
+
+        runTest { repo.obtenerReceta(1)?.titulo shouldBe "Brownie" }
+    }
+
+    "obtenerReceta lanza HttpException si el servidor falla con 500" {
+        val api = mockk<RecetaApiService>()
+        coEvery { api.obtenerReceta(1) } returns error(500)
+        val repo = RecetaRemoteRepository(api)
+
+        runTest { shouldThrow<HttpException> { repo.obtenerReceta(1) } }
+    }
+
+    "actualizarReceta devuelve la receta guardada con 200 y null con 404" {
+        val api = mockk<RecetaApiService>()
+        coEvery { api.actualizarReceta(1, any()) } returns Response.success(dto.copy(titulo = "Brownie editado"))
+        coEvery { api.actualizarReceta(99, any()) } returns error(404)
+        val repo = RecetaRemoteRepository(api)
+        val receta = Receta(1, "Brownie", "Brownie húmedo", "Pastelería", 45, "Chocolate", "Hornear")
+
+        runTest {
+            repo.actualizarReceta(receta)?.titulo shouldBe "Brownie editado"
+            repo.actualizarReceta(receta.copy(id = 99)).shouldBeNull()
+        }
+    }
+
+    "eliminarReceta lanza HttpException si el servidor falla con 500" {
+        val api = mockk<RecetaApiService>()
+        coEvery { api.eliminarReceta(1) } returns error(500)
+        val repo = RecetaRemoteRepository(api)
+
+        runTest { shouldThrow<HttpException> { repo.eliminarReceta(1) } }
+    }
 })
